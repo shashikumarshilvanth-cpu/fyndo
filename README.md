@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Fyndo
 
 Fyndo is a community lost and found platform for Bidar, Karnataka, with a city-aware API model for future expansion. The responsive React application keeps the existing frosted glass UI and now uses Spring Boot APIs for authentication, profiles, item reports, search, uploads and admin moderation.
@@ -73,3 +74,7 @@ backend/
 ```
 
 Profile, auth, item reports, browse search, uploaded images and admin report moderation use the API. Claims and messaging remain frontend demonstration flows for Phase 3; no private messaging or ownership-claim backend is included in this phase.
+=======
+# fyndo
+lost-find-website
+>>>>>>> f9ac56a0e6547d322df8e0497a30ebf9163bae3a
