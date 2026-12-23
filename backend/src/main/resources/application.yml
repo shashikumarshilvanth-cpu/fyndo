@@ -1,0 +1,71 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: fyndo-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/fyndo}
+    username: ${DATABASE_USERNAME:fyndo}
+    password: ${DATABASE_PASSWORD:fyndo_local_dev}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fyndo:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173}
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64:ZmluZG8tbG9jYWwtZGV2LW9ubHktc2VjcmV0LWtleS0zMi1ieXRlcyE=}
+    expiration: ${JWT_EXPIRATION:PT30M}
+  storage:
+    location: ${STORAGE_LOCATION:./storage}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:fyndo-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+fyndo:
+  storage:
+    location: ./target/test-storage

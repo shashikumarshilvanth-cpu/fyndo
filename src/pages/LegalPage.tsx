@@ -1,0 +1,18 @@
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowLeft, ArrowUpRight, Heart, LockKeyhole, ShieldCheck } from 'lucide-react'
+
+export default function LegalPage() {
+  const path = useLocation().pathname
+  const page = path.slice(1)
+  const copy = page === 'privacy' ? {
+    eyebrow: 'A LITTLE CLARITY GOES A LONG WAY', title: <>Your privacy<br /><em>matters here.</em></>, intro: 'Fyndo is designed to help neighbours connect while keeping personal contact details out of public reports.', icon: <LockKeyhole />,
+    sections: [['What appears on a report', 'A report can include the item name, category, description, general location, date and any image you upload. Please do not include a home address, phone number, email, full payment card details or other sensitive information in a public report.'], ['Claims and conversations', 'When you submit an ownership claim, the finder can see the name you provide and your message. Your phone number is not displayed on the report. Only include details that help verify the item and arrange a safe handoff.'], ['Your choices', 'You can update your profile and mark a report as reunited from your dashboard. In this frontend preview, information is stored in this browser’s local storage and is not sent to a server.']]
+  } : page === 'terms' ? {
+    eyebrow: 'A FEW GOOD GUIDELINES', title: <>A community<br /><em>works together.</em></>, intro: 'Fyndo is a community noticeboard for lost and found belongings. A little care from each of us helps it work well.', icon: <Heart />,
+    sections: [['Use Fyndo thoughtfully', 'Share accurate information about belongings you have lost or found. Do not post misleading, abusive, unlawful or deliberately harmful content, and respect other people’s privacy.'], ['Claims and returns', 'A claim is a request to connect, not proof of ownership. Keep a unique identifying detail private, and use your own judgement when arranging a return. Fyndo does not take possession of items or guarantee a match.'], ['About this preview', 'This frontend preview uses sample information and stores activity in the current browser. It does not create a real online account or send messages to other people.']]
+  } : {
+    eyebrow: 'A FEW WAYS TO LOOK OUT FOR EACH OTHER', title: <>Kindness works<br /><em>best with care.</em></>, intro: 'A safe, thoughtful handoff helps make a good neighbourly moment feel comfortable for everyone.', icon: <ShieldCheck />,
+    sections: [['Keep one detail back', 'When describing a found item, hold back a distinctive feature. The rightful owner can share it when they claim the item.'], ['Choose a public place', 'Arrange a return in a familiar, public location. Consider bringing someone you trust, and do not share your home address or financial information.'], ['Trust your judgement', 'Take your time reviewing a claim. If something does not feel right, pause and ask for help. Never share passwords, verification codes or payment information.']]
+  }
+  return <div className="legal-page page-width"><Link className="back-link" to="/"><ArrowLeft size={16} /> Back home</Link><div className="legal-hero"><span className="legal-icon">{copy.icon}</span><span className="eyebrow">{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.intro}</p><small>Last updated December 2026 · Fyndo community preview</small></div><div className="legal-body">{copy.sections.map(([heading, body], index) => <article key={heading}><span>0{index + 1}</span><div><h2>{heading}</h2><p>{body}</p></div></article>)}<div className="legal-contact"><ShieldCheck size={18} /><p>Questions or concerns? <a href="mailto:hello@fyndo.in">Write to our team <ArrowUpRight size={13} /></a></p></div></div></div>
+}
