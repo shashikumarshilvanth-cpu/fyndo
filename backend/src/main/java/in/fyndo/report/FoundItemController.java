@@ -32,13 +32,15 @@ public class FoundItemController {
     }
 
     @GetMapping
-    public PageResponse<ItemResponse> list(@ModelAttribute ReportQuery query) { return reports.search(ReportKind.FOUND, query, false, false); }
+    @SecurityRequirement(name = "bearerAuth")
+    public PageResponse<ItemResponse> list(@ModelAttribute ReportQuery query) { return reports.search(ReportKind.FOUND, query, true, false); }
 
     @GetMapping("/mine")
     @SecurityRequirement(name = "bearerAuth")
     public PageResponse<ItemResponse> mine(@ModelAttribute ReportQuery query) { return reports.search(ReportKind.FOUND, query, true, false); }
 
     @GetMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public ItemResponse get(@PathVariable UUID id) { return reports.get(ReportKind.FOUND, id); }
 
     @PutMapping("/{id}")

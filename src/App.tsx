@@ -9,6 +9,7 @@ import HowItWorks from './pages/HowItWorks'
 import Dashboard from './pages/Dashboard'
 import LegalPage from './pages/LegalPage'
 import NotFound from './pages/NotFound'
+import Matches from './pages/Matches'
 
 export default function App() {
   return <Routes><Route element={<SiteLayout />}>
@@ -22,6 +23,7 @@ export default function App() {
     <Route path="forgot-password" element={<AuthPages />} />
     <Route path="profile-setup" element={<AuthPages />} />
     <Route path="dashboard" element={<Dashboard />} />
+    <Route path="matches" element={<Matches />} />
     <Route path="privacy" element={<LegalPage />} />
     <Route path="terms" element={<LegalPage />} />
     <Route path="safety" element={<LegalPage />} />

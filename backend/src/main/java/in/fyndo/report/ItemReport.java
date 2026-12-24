@@ -51,7 +51,28 @@ public abstract class ItemReport {
     @Column(name = "identifying_details", length = 500)
     private String identifyingDetails;
 
-    @Column(name = "image_url", nullable = false, length = 500)
+    @Column(length = 80)
+    private String color;
+
+    @Column(length = 120)
+    private String brand;
+
+    @Column(length = 140)
+    private String landmark;
+
+    @Column(name = "distinctive_characteristics", length = 1000)
+    private String distinctiveCharacteristics;
+
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
+
+    @Column(name = "time_provided", nullable = false)
+    private boolean timeProvided;
+
+    @Column(name = "image_url", length = 500)
     private String imageUrl;
 
     @Column(name = "occurred_at", nullable = false)
@@ -99,6 +120,20 @@ public abstract class ItemReport {
         this.itemStatus = itemStatus;
     }
 
+    public void setMatchingDetails(String color, String brand, String landmark, String distinctiveCharacteristics,
+                                   Double latitude, Double longitude) {
+        this.color = clean(color);
+        this.brand = clean(brand);
+        this.landmark = clean(landmark);
+        this.distinctiveCharacteristics = clean(distinctiveCharacteristics);
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public void setTimeProvided(boolean timeProvided) { this.timeProvided = timeProvided; }
+
+    private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+
     @PrePersist
     void onCreate() { Instant now = Instant.now(); createdAt = now; updatedAt = now; }
     @PreUpdate
@@ -111,6 +146,13 @@ public abstract class ItemReport {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public String getIdentifyingDetails() { return identifyingDetails; }
+    public String getColor() { return color; }
+    public String getBrand() { return brand; }
+    public String getLandmark() { return landmark; }
+    public String getDistinctiveCharacteristics() { return distinctiveCharacteristics; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
+    public boolean isTimeProvided() { return timeProvided; }
     public String getImageUrl() { return imageUrl; }
     public Instant getOccurredAt() { return occurredAt; }
     public String getItemStatus() { return itemStatus; }

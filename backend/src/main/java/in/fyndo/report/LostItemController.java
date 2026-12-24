@@ -20,6 +20,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/lost-items")
+@SecurityRequirement(name = "bearerAuth")
 public class LostItemController {
     private final ReportService reports;
     public LostItemController(ReportService reports) { this.reports = reports; }
@@ -32,7 +33,7 @@ public class LostItemController {
     }
 
     @GetMapping
-    public PageResponse<ItemResponse> list(@ModelAttribute ReportQuery query) { return reports.search(ReportKind.LOST, query, false, false); }
+    public PageResponse<ItemResponse> list(@ModelAttribute ReportQuery query) { return reports.search(ReportKind.LOST, query, true, false); }
 
     @GetMapping("/mine")
     @SecurityRequirement(name = "bearerAuth")

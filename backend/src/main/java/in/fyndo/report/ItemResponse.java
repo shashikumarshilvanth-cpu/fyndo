@@ -13,5 +13,9 @@ public record ItemResponse(
         String image,
         String status,
         String reporter,
-        String itemStatus
+        String itemStatus,
+        String color,
+        String brand,
+        String landmark,
+        String characteristics
 ) { }

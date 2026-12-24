@@ -53,9 +53,10 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, exception) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication required"))
                         .accessDeniedHandler((request, response, exception) -> response.sendError(HttpServletResponse.SC_FORBIDDEN, "Access denied")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**", "/api/v1/catalog/**", "/api/v1/reports", "/api/v1/reports/**", "/uploads/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health").permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/catalog/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lost-items/mine", "/api/v1/found-items/mine").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/lost-items/**", "/api/v1/found-items/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/found-items/**").authenticated()
+                        .requestMatchers("/api/v1/reports/**", "/api/v1/lost-items/**", "/api/v1/media/**").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

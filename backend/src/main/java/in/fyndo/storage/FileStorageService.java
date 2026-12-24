@@ -37,8 +37,27 @@ public class FileStorageService {
         if (!destination.startsWith(root)) throw ApiException.badRequest("Invalid file name.");
         try { Files.write(destination, bytes); }
         catch (IOException exception) { throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The image could not be stored."); }
-        return new UploadResponse("/uploads/" + fileName, fileName, bytes.length);
+        return new UploadResponse("/api/v1/media/" + fileName, fileName, bytes.length);
     }
+
+    public StoredMedia read(String fileName) {
+        if (fileName == null || !fileName.matches("[a-zA-Z0-9._-]{1,180}")) throw ApiException.notFound("Image not found.");
+        Path path = root.resolve(fileName).normalize();
+        if (!path.startsWith(root) || !Files.isRegularFile(path)) throw ApiException.notFound("Image not found.");
+        try {
+            String type = switch (fileName.toLowerCase(Locale.ROOT).substring(fileName.lastIndexOf('.') + 1)) {
+                case "jpg", "jpeg" -> "image/jpeg";
+                case "png" -> "image/png";
+                case "webp" -> "image/webp";
+                default -> "application/octet-stream";
+            };
+            return new StoredMedia(Files.readAllBytes(path), type);
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The image could not be read.");
+        }
+    }
+
+    public record StoredMedia(byte[] bytes, String contentType) { }
 
     private String imageExtension(byte[] bytes) {
         if (bytes.length >= 3 && (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xff) == 0xd8 && (bytes[2] & 0xff) == 0xff) return ".jpg";

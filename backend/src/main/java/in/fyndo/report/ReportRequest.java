@@ -14,7 +14,13 @@ public record ReportRequest(
         @Size(max = 100) String city,
         @NotNull LocalDate date,
         LocalTime time,
-        @NotBlank @Size(max = 500) String image,
+        @Size(max = 500) String image,
         @Size(max = 500) String identifying,
-        @Size(max = 80) String itemStatus
+        @Size(max = 80) String itemStatus,
+        @Size(max = 80) String color,
+        @Size(max = 120) String brand,
+        @Size(max = 140) String landmark,
+        @Size(max = 1000) String characteristics,
+        Double latitude,
+        Double longitude
 ) { }

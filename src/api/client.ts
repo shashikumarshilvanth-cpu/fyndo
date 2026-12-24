@@ -21,8 +21,15 @@ api.interceptors.response.use(response => response, (error: AxiosError<{ message
 })
 
 export function errorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
-  if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message || (error.code === 'ECONNABORTED' ? 'The server took too long to respond.' : fallback)
+  if (axios.isAxiosError<{ message?: string; fieldErrors?: Record<string, string> }>(error)) {
+    if (error.response?.data?.message) return error.response.data.message
+    const fieldMessage = Object.values(error.response?.data?.fieldErrors || {})[0]
+    if (fieldMessage) return fieldMessage
+    if (error.response?.status === 401) return 'Your session expired. Please sign in again, then share your report.'
+    if (error.response?.status === 403) return 'Your account is not allowed to do that. Please sign in again.'
+    if (error.code === 'ECONNABORTED') return 'The server took too long to respond.'
+    if (!error.response && error.code === 'ERR_NETWORK') return 'Could not reach the Fyndo API. Open the app at http://localhost:5173 and check that the backend is running.'
+    return fallback
   }
   return error instanceof Error ? error.message : fallback
 }

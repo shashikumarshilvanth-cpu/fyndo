@@ -1,5 +1,5 @@
 import { api, apiOrigin } from './client'
-import type { AuthResponse, CategoryOption, CityOption, LocationOption, PageResponse, ReportPayload, SearchReportsParams, UploadResponse, UserProfile } from './types'
+import type { AuthResponse, CategoryOption, ClaimMessage, ClaimResponse, CityOption, LocationOption, MatchPageResponse, NotificationFeed, NotificationItem, PageResponse, RecoveryDetailsResponse, ReportPayload, SearchReportsParams, UploadResponse, UserProfile } from './types'
 import type { ItemReport, ReportKind, ReportStatus } from '../data'
 
 export const authApi = {
@@ -20,6 +20,7 @@ export const reportApi = {
     return (await api.get<PageResponse<ItemReport>>('/reports', { params })).data
   },
   async get(id: string) { return (await api.get<ItemReport>(`/reports/${id}`)).data },
+  async getFound(id: string) { return (await api.get<ItemReport>(`/found-items/${id}`)).data },
   async my(kind: ReportKind) {
     return (await api.get<PageResponse<ItemReport>>(`/${kind}-items/mine`, { params: { size: 100, sort: 'date', direction: 'DESC' } })).data
   },
@@ -28,7 +29,8 @@ export const reportApi = {
     const blob = await response.blob()
     const form = new FormData()
     form.append('file', new File([blob], fileName, { type: blob.type || 'image/jpeg' }))
-    return (await api.post<UploadResponse>('/uploads', form, { headers: { 'Content-Type': 'multipart/form-data' } })).data
+    // Let the browser attach the multipart boundary. Setting this header manually can omit it.
+    return (await api.post<UploadResponse>('/uploads', form)).data
   },
   async create(kind: ReportKind, report: ReportPayload) {
     return (await api.post<ItemReport>(`/${kind}-items`, report)).data
@@ -57,6 +59,54 @@ export const catalogApi = {
   async categories() { return (await api.get<CategoryOption[]>('/catalog/categories')).data },
   async cities() { return (await api.get<CityOption[]>('/catalog/cities')).data },
   async locations(cityId?: number) { return (await api.get<LocationOption[]>('/catalog/locations', { params: cityId ? { cityId } : undefined })).data },
+}
+
+export const matchingApi = {
+  async list(page = 0, size = 20) {
+    return (await api.get<MatchPageResponse>('/matches', { params: { page, size } })).data
+  },
+  async dismiss(matchId: string) {
+    await api.delete(`/matches/${matchId}`)
+  },
+}
+
+export const claimsApi = {
+  async mine(page = 0, size = 50) {
+    return (await api.get<ClaimResponse[]>('/claims/mine', { params: { page, size } })).data
+  },
+  async incoming(page = 0, size = 50) {
+    return (await api.get<ClaimResponse[]>('/claims/incoming', { params: { page, size } })).data
+  },
+  async submit(matchId: string, input: { uniqueMark: string; itemContents?: string; additionalInformation?: string }) {
+    return (await api.post<ClaimResponse>(`/matches/${matchId}/claims`, input)).data
+  },
+  async decide(claimId: string, decision: 'APPROVE' | 'REJECT', note?: string) {
+    return (await api.patch<ClaimResponse>(`/claims/${claimId}/decision`, { decision, note })).data
+  },
+  async recoveryDetails(claimId: string) {
+    return (await api.get<RecoveryDetailsResponse>(`/claims/${claimId}/recovery-details`)).data
+  },
+  async complete(claimId: string) {
+    return (await api.patch<ClaimResponse>(`/claims/${claimId}/complete`)).data
+  },
+  async messages(claimId: string) {
+    return (await api.get<ClaimMessage[]>(`/claims/${claimId}/messages`)).data
+  },
+  async sendMessage(claimId: string, body: string) {
+    return (await api.post<ClaimMessage>(`/claims/${claimId}/messages`, { body })).data
+  },
+}
+
+export const notificationApi = {
+  async list(page = 0, size = 10) {
+    return (await api.get<NotificationFeed>('/notifications', { params: { page, size } })).data
+  },
+  async markRead(id: string) {
+    return (await api.patch<NotificationItem>(`/notifications/${id}/read`)).data
+  },
+  async markAllRead() {
+    await api.patch('/notifications/read-all')
+  },
 }
 
 export const imageUrl = (path: string) => path.startsWith('/') ? `${apiOrigin}${path}` : path

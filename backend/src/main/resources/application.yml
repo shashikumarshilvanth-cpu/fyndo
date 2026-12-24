@@ -43,6 +43,19 @@ management:
 
 fyndo:
   base-url: ${APP_BASE_URL:http://localhost:8080}
+  matching:
+    threshold: ${MATCHING_THRESHOLD:65}
+    candidate-limit: ${MATCHING_CANDIDATE_LIMIT:500}
+    weights:
+      category: ${MATCH_WEIGHT_CATEGORY:0.15}
+      title: ${MATCH_WEIGHT_TITLE:0.10}
+      color: ${MATCH_WEIGHT_COLOR:0.10}
+      brand: ${MATCH_WEIGHT_BRAND:0.10}
+      description: ${MATCH_WEIGHT_DESCRIPTION:0.15}
+      location: ${MATCH_WEIGHT_LOCATION:0.15}
+      date: ${MATCH_WEIGHT_DATE:0.10}
+      time: ${MATCH_WEIGHT_TIME:0.05}
+      characteristics: ${MATCH_WEIGHT_CHARACTERISTICS:0.10}
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173}
   jwt:

@@ -2,11 +2,12 @@ import { ArrowUpRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { ItemReport } from '../data'
 import { formatDate } from '../data'
+import { ReportImage } from './ReportImage'
 
 export function ItemCard({ item }: { item: ItemReport }) {
   return <Link to={`/items/${item.id}`} className="item-card">
     <div className="item-image-wrap">
-      <img className="item-image" src={item.image} alt={item.title} loading="lazy" />
+      <ReportImage className="item-image" placeholderClassName="item-image-placeholder" iconSize={34} src={item.image} alt={item.title} />
       <span className={`item-kind ${item.kind}`}>{item.kind === 'lost' ? 'Lost item' : 'Found item'}</span>
       <span className="item-open-icon"><ArrowUpRight size={17} /></span>
     </div>

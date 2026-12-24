@@ -4,6 +4,8 @@ import in.fyndo.api.ApiException;
 import in.fyndo.api.PageResponse;
 import in.fyndo.catalog.CatalogService;
 import in.fyndo.catalog.City;
+import in.fyndo.matching.MatchingService;
+import in.fyndo.notification.NotificationService;
 import in.fyndo.security.CurrentUser;
 import in.fyndo.user.AppUser;
 import jakarta.persistence.criteria.JoinType;
@@ -31,11 +33,15 @@ public class ReportService {
     private final CatalogService catalog;
     private final CurrentUser currentUser;
     private final ReportMapper mapper;
+    private final MatchingService matching;
+    private final NotificationService notifications;
 
     public ReportService(ItemReportRepository reports, LostItemRepository lostItems, FoundItemRepository foundItems,
-                         CatalogService catalog, CurrentUser currentUser, ReportMapper mapper) {
+                         CatalogService catalog, CurrentUser currentUser, ReportMapper mapper,
+                         MatchingService matching, NotificationService notifications) {
         this.reports = reports; this.lostItems = lostItems; this.foundItems = foundItems;
         this.catalog = catalog; this.currentUser = currentUser; this.mapper = mapper;
+        this.matching = matching; this.notifications = notifications;
     }
 
     @Transactional
@@ -44,11 +50,17 @@ public class ReportService {
         City city = catalog.requireCity(request.city());
         var category = catalog.requireCategory(request.category());
         var location = catalog.requireLocation(city, request.location());
-        String image = validateImagePath(request.image());
+        String image = validateImagePath(request.image(), kind == ReportKind.FOUND);
+        validateCoordinates(request.latitude(), request.longitude());
         var happenedAt = toInstant(request.date(), request.time());
         ItemReport report = kind == ReportKind.LOST
-                ? lostItems.save(new LostItem(owner, category, location, request.title().trim(), request.description().trim(), clean(request.identifying()), image, happenedAt))
-                : foundItems.save(new FoundItem(owner, category, location, request.title().trim(), request.description().trim(), clean(request.identifying()), image, happenedAt, clean(request.itemStatus())));
+                ? new LostItem(owner, category, location, request.title().trim(), request.description().trim(), clean(request.identifying()), image, happenedAt)
+                : new FoundItem(owner, category, location, request.title().trim(), request.description().trim(), clean(request.identifying()), image, happenedAt, clean(request.itemStatus()));
+        report.setMatchingDetails(request.color(), request.brand(), request.landmark(), request.characteristics(), request.latitude(), request.longitude());
+        report.setTimeProvided(request.time() != null);
+        report = kind == ReportKind.LOST ? lostItems.save((LostItem) report) : foundItems.save((FoundItem) report);
+        notifications.reportCreated(report);
+        matching.matchesForNewReport(report).forEach(notifications::matchFound);
         return mapper.toResponse(report);
     }
 
@@ -59,15 +71,19 @@ public class ReportService {
         City city = catalog.requireCity(request.city());
         var category = catalog.requireCategory(request.category());
         var location = catalog.requireLocation(city, request.location());
-        String image = request.image() == null || request.image().isBlank() ? null : validateImagePath(request.image());
+        String image = request.image() == null || request.image().isBlank() ? null : validateImagePath(request.image(), kind == ReportKind.FOUND);
+        validateCoordinates(request.latitude(), request.longitude());
         report.update(category, location, request.title().trim(), request.description().trim(), clean(request.identifying()), image,
                 toInstant(request.date(), request.time()), kind == ReportKind.FOUND ? clean(request.itemStatus()) : null);
+        report.setMatchingDetails(request.color(), request.brand(), request.landmark(), request.characteristics(), request.latitude(), request.longitude());
+        report.setTimeProvided(request.time() != null);
         return mapper.toResponse(reports.save(report));
     }
 
     @Transactional(readOnly = true)
     public ItemResponse get(ReportKind kind, UUID id) {
         ItemReport report = requireReport(kind, id);
+        requireOwnerOrAdmin(report);
         if (report.getStatus() == ReportStatus.HIDDEN && !isAdmin()) throw ApiException.notFound("Report not found.");
         return mapper.toResponse(report);
     }
@@ -91,6 +107,7 @@ public class ReportService {
         if (kind != null) specification = specification.and(kindIs(kind));
         if (mine) specification = specification.and((root, criteria, cb) -> cb.equal(root.get("reporter").get("id"), currentUser.require().getId()));
         if (!adminView && !mine) {
+            specification = specification.and(kindIs(ReportKind.LOST));
             if (query.getStatus() != null) {
                 if (query.getStatus() == ReportStatus.HIDDEN) throw ApiException.badRequest("Hidden reports are not public.");
                 specification = specification.and((root, criteria, cb) -> cb.equal(root.get("status"), query.getStatus()));
@@ -108,8 +125,18 @@ public class ReportService {
                 var category = root.join("category", JoinType.LEFT);
                 var location = root.join("location", JoinType.LEFT);
                 var city = location.join("city", JoinType.LEFT);
-                return cb.or(cb.like(cb.lower(root.get("title")), search), cb.like(cb.lower(root.get("description")), search),
-                        cb.like(cb.lower(category.get("name")), search), cb.like(cb.lower(location.get("name")), search), cb.like(cb.lower(city.get("name")), search));
+                var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+                predicates.add(cb.like(cb.lower(root.get("title")), search));
+                predicates.add(cb.like(cb.lower(root.get("description")), search));
+                predicates.add(cb.like(cb.lower(root.get("color")), search));
+                predicates.add(cb.like(cb.lower(root.get("brand")), search));
+                predicates.add(cb.like(cb.lower(root.get("landmark")), search));
+                predicates.add(cb.like(cb.lower(root.get("distinctiveCharacteristics")), search));
+                predicates.add(cb.like(cb.lower(category.get("name")), search));
+                predicates.add(cb.like(cb.lower(location.get("name")), search));
+                predicates.add(cb.like(cb.lower(city.get("name")), search));
+                if (mine || adminView) predicates.add(cb.like(cb.lower(root.get("identifyingDetails")), search));
+                return cb.or(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
             });
         }
         if (query.getCategory() != null && !query.getCategory().isBlank()) specification = specification.and((root, criteria, cb) -> cb.equal(cb.lower(root.join("category").get("name")), query.getCategory().trim().toLowerCase(Locale.ROOT)));
@@ -132,8 +159,12 @@ public class ReportService {
         if (status == ReportStatus.HIDDEN) throw ApiException.badRequest("Only an administrator can hide a report.");
         ItemReport report = requireReport(kind, id);
         requireOwnerOrAdmin(report);
+        ReportStatus previous = report.getStatus();
         report.setStatus(status);
-        return mapper.toResponse(reports.save(report));
+        ItemReport saved = reports.save(report);
+        ItemResponse response = mapper.toResponse(saved);
+        if (previous != status) notifications.statusChanged(saved, response);
+        return response;
     }
 
     @Transactional
@@ -146,8 +177,12 @@ public class ReportService {
     @Transactional
     public ItemResponse moderate(UUID id, ReportStatus status) {
         ItemReport report = reports.findById(id).orElseThrow(() -> ApiException.notFound("Report not found."));
+        ReportStatus previous = report.getStatus();
         report.setStatus(status);
-        return mapper.toResponse(reports.save(report));
+        ItemReport saved = reports.save(report);
+        ItemResponse response = mapper.toResponse(saved);
+        if (previous != status) notifications.statusChanged(saved, response);
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -181,8 +216,19 @@ public class ReportService {
 
     private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
 
-    private String validateImagePath(String image) {
-        if (!image.matches("^/uploads/[a-zA-Z0-9._-]{1,180}$")) throw ApiException.badRequest("Upload an item photo before creating the report.");
+    private String validateImagePath(String image, boolean required) {
+        if (image == null || image.isBlank()) {
+            if (required) throw ApiException.badRequest("Upload an item photo before creating the found report.");
+            return null;
+        }
+        if (!image.matches("^/(?:uploads|api/v1/media)/[a-zA-Z0-9._-]{1,180}$")) throw ApiException.badRequest("Upload an item photo before creating the report.");
         return image;
+    }
+
+    private void validateCoordinates(Double latitude, Double longitude) {
+        if ((latitude == null) != (longitude == null)) throw ApiException.badRequest("Provide both location coordinates or leave both empty.");
+        if (latitude != null && (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
+            throw ApiException.badRequest("Location coordinates are outside the valid range.");
+        }
     }
 }
